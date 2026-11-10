@@ -443,7 +443,17 @@
   grid-template-rows: minmax(0, 1fr) auto;
   column-gap: var(--sp-5);
 }
-.km-page .stage-chaos > .grid { grid-row: 1 / -1; }
+/* Tiles fill equal cells instead of forcing 4:3 at full height, which made them
+   wider than their column and pile up under the machine. 1-2 cams stack, 3-6 go
+   two across, 7+ three across. */
+.km-page .stage-chaos > .grid {
+  grid-row: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+}
+.km-page .stage-chaos > .grid:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.km-page .stage-chaos > .grid:has(> :nth-child(7)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.km-page .stage-chaos .tile { aspect-ratio: auto; height: 100%; }
 .km-page .stage-chaos .km-machine { align-self: center; }
 .km-page .stage-chaos .km-progress { width: auto; }
 
@@ -500,7 +510,8 @@
   .km-panel { padding: 10px; }
   .km-progress { width: 100%; padding: 0 var(--sp-3); }
   .km-page .stage-chaos { grid-template-columns: 1fr; grid-template-rows: auto; }
-  .km-page .stage-chaos > .grid { grid-row: auto; }
+  .km-page .stage-chaos > .grid { grid-row: auto; grid-auto-rows: auto; align-content: start; }
+  .km-page .stage-chaos .tile { aspect-ratio: 4 / 3; height: auto; }
 }
 @media (max-width: 599px) {
   .km-jack { display: none; }

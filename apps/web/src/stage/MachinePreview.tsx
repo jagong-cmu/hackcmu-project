@@ -1,6 +1,7 @@
 /**
  * Dev-only mock of the singing view, so the machine can be checked without a
- * match, a mic or LiveKit. Open /results-preview?machine=ranked (or training).
+ * match, a mic or LiveKit. Open /results-preview?machine=ranked (or training,
+ * or chaos with ?n=<players> camera-off tiles, the same markup as VideoGrid).
  * ?voice=on (default) sings the melody, off sings it 3 semitones sharp,
  * silent sends no pitch. ?count=1 shows the countdown, ?end=1 the results.
  * ?song=<id> picks the song (default creep). ?dur=<sec> plays that long (e.g. 180 to profile).
@@ -33,6 +34,7 @@ export function MachinePreview() {
   const navigate = useNavigate();
   const params = new URLSearchParams(window.location.search);
   const ranked = params.get("machine") === "ranked";
+  const chaos = params.get("machine") === "chaos";
   const voice = params.get("voice") ?? "on";
   const [pack, setPack] = useState<{ meta: SongMeta; melody: MelodyFile; lrc: string } | null>(null);
   const [t, setT] = useState(0);
@@ -64,6 +66,42 @@ export function MachinePreview() {
     : { overall: 52, pitch: 41, tone: 70, silence: false, verdict: "", source: "dsp" };
   const them: ScoreCard = { overall: 74, pitch: 71, tone: 80, silence: false, verdict: "", source: "dsp" };
   const elapsed = t - startSec;
+
+  if (chaos) {
+    const names = ["Riley", "Alex", "Sam", "Jordan", "Casey", "Morgan", "Taylor", "Quinn"].slice(0, Number(params.get("n")) || 4);
+    return (
+      <div className="stage stage-fit km-page">
+        <header className="stage-top">
+          <a href="/">← Leave</a>
+          <strong>Velvet Lounge</strong>
+          <span className="badge them">LOUNGE</span>
+        </header>
+        <ModeTabs mode="chaos" />
+        <div className="stage-chaos">
+          <div className="grid compact">
+            {names.map((n, i) => (
+              <div key={n}>
+                <div className={i === 1 ? "tile singing" : "tile"}>
+                  <div className="placeholder cam-initial">{n[0]}</div>
+                  <div className="name">{n}{i === 0 ? " (you)" : ""}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <KaraokeMachine
+            title={pack.meta.title}
+            label="Chaos"
+            time={<Digits value={`${mmss(elapsed)} / ${mmss(durationSec)}`} />}
+            lyrics={<LyricsOverlay lrc={pack.lrc} currentTime={t} />}
+            lock={null}
+          />
+          <ProgressBar label={`${pack.meta.title} · ${pack.meta.artist}`} elapsedSec={elapsed} durationSec={durationSec} />
+        </div>
+        <p className="stage-dock dim">Velvet Lounge · {names.length} live · no scoring</p>
+        <KeyHintBar hints={[{ keys: ["Esc"], label: "Leave" }]} />
+      </div>
+    );
+  }
 
   return (
     <div className="stage stage-fit km-page">
