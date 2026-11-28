@@ -84,7 +84,7 @@ export function ArenaStats() {
           ) : null}
           {/* Infrastructure notes are for us, not players. */}
           {import.meta.env.DEV && !stats?.mongo ? (
-            <p className="dim">Mongo is off, so these numbers reset when the server sleeps.</p>
+            <p className="dim">Mongo is off, so nothing is counted here.</p>
           ) : null}
           {import.meta.env.DEV ? (
             <p className="dim">

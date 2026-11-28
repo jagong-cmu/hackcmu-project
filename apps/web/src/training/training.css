@@ -102,5 +102,9 @@ main.training .km-fit { min-height: 260px; }
 }
 main.training.is-singing .tag { display: none; }
 
-main.page.shell.training.is-singing { padding-bottom: var(--sp-4); }
+/* Only where the fixed hint bar is hidden: on desktop this pulled "Stop & score"
+   down under the bar, which then took its clicks. */
+@media (max-width: 599px) {
+  main.page.shell.training.is-singing { padding-bottom: var(--sp-4); }
+}
 

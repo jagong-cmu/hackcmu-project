@@ -146,12 +146,30 @@ export function CameraPane({
   );
 }
 
+/** A seated person with no LiveKit participant (cameras down, or not joined yet). */
+function NameTile({ name, isLocal, menu }: { name: string; isLocal: boolean; menu?: ReactNode }) {
+  return (
+    <div className="tile">
+      <div className="placeholder cam-initial" aria-label="Camera off">
+        {name.trim()[0]?.toUpperCase() ?? "?"}
+      </div>
+      <div className="name">
+        {name}
+        {isLocal ? " (you)" : ""}
+      </div>
+      {menu}
+    </div>
+  );
+}
+
 export default function VideoGrid({
   participants,
   activeIdentity,
   localIdentity,
   compact = false,
   renderMenu,
+  seats = [],
+  renderSeatMenu,
 }: {
   participants: Participant[];
   activeIdentity: string | null;
@@ -159,8 +177,18 @@ export default function VideoGrid({
   compact?: boolean;
   /** Safety controls for each remote tile. */
   renderMenu?: (participant: Participant) => ReactNode;
+  /**
+   * Everyone seated in the room. Anyone without a camera connection still gets
+   * a named tile (PRD A16) and its safety menu, so a LiveKit outage never
+   * hides who is in the room or takes away Report / Block / Remove.
+   */
+  seats?: { id: string; name: string }[];
+  renderSeatMenu?: (id: string) => ReactNode;
 }) {
-  if (participants.length === 0) {
+  const onCamera = new Set(participants.map((p) => p.identity));
+  const offCamera = seats.filter((seat) => !onCamera.has(seat.id));
+
+  if (participants.length === 0 && offCamera.length === 0) {
     return (
       <div className={compact ? "grid compact" : "grid"}>
         <EmptyTile label="waiting for cameras…" />
@@ -181,6 +209,18 @@ export default function VideoGrid({
               menu={!isLocal && renderMenu ? renderMenu(participant) : null}
             />
             {!isLocal && <RemoteAudio participant={participant} />}
+          </div>
+        );
+      })}
+      {offCamera.map((seat) => {
+        const isLocal = seat.id === localIdentity;
+        return (
+          <div key={`seat-${seat.id}`}>
+            <NameTile
+              name={seat.name}
+              isLocal={isLocal}
+              menu={!isLocal && renderSeatMenu ? renderSeatMenu(seat.id) : null}
+            />
           </div>
         );
       })}

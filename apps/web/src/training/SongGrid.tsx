@@ -54,7 +54,8 @@ export function SongGrid({
   songs: ReadySong[];
   selectedId: string;
   onSelect: (id: string) => void;
-  onStart: () => void;
+  /** Start this song (a click or Enter on its cell), whatever the hover had selected. */
+  onStart: (id: string) => void;
   onBack: () => void;
 }) {
   const columns = useColumns();
@@ -68,7 +69,7 @@ export function SongGrid({
           id: s.id,
           label: `${s.title} — ${s.artist}`,
           disabled: !s.ready,
-          onActivate: onStart,
+          onActivate: () => onStart(s.id),
           content: (
             <span className="song-cell" data-song-id={s.id} title={s.title} aria-label={`${s.title}, ${s.artist}${range ? `, range ${range}` : ""}`}>
               <span className="song-num t-num">{String(i + 1).padStart(3, "0")}</span>

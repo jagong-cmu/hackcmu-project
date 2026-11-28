@@ -209,17 +209,59 @@ export function useLiveKit(
     return [room.localParticipant, ...Array.from(room.remoteParticipants.values())];
   }, [room, tick]);
 
+  // No LiveKit room (keys missing, token refused, or WebRTC blocked on venue
+  // Wi-Fi): open the mic locally so the scorer and pitch meter still hear the
+  // singer. Without this every take scored 0 ("We couldn't hear you") whenever
+  // cameras were down. Released as soon as a LiveKit room takes over the mic.
+  const [fallbackMic, setFallbackMic] = useState<MediaStream | null>(null);
+  const [fallbackOn, setFallbackOn] = useState(true);
+  // A mute in the last room does not follow you into the next one.
+  useEffect(() => setFallbackOn(true), [code, identity]);
+  const wantFallback = status === "error" && Boolean(code && identity);
+  useEffect(() => {
+    if (!wantFallback) return;
+    let cancelled = false;
+    let opened: MediaStream | null = null;
+    navigator.mediaDevices
+      ?.getUserMedia({
+        // Same capture settings as the LiveKit mic (see connectToStage).
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      })
+      .then((stream) => {
+        if (cancelled) {
+          for (const t of stream.getTracks()) t.stop();
+          return;
+        }
+        opened = stream;
+        setFallbackMic(stream);
+        setCapture((c) => ({ ...c, mic: true, error: null }));
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setCapture((c) => ({ ...c, mic: false, error: `Mic unavailable — ${whyFailed(err)}` }));
+      });
+    return () => {
+      cancelled = true;
+      if (opened) for (const t of opened.getTracks()) t.stop();
+      setFallbackMic(null);
+    };
+  }, [wantFallback]);
+
   const micStream = useMemo(() => {
-    if (!room) return null;
+    if (!room) return fallbackOn ? fallbackMic : null;
     return micStreamOf(room);
-  }, [room, micTrackId]);
+  }, [room, micTrackId, fallbackMic, fallbackOn]);
 
   // Turning a source on re-runs getUserMedia, so these double as the retry for
   // a half that failed at connect: plug the mic back in, hit the button, sing.
   // They must not throw — a rejected toggle used to surface as an unhandled
   // rejection once a failed camera stopped aborting the whole connect.
   const toggleMic = useCallback((on: boolean) => {
-    if (!room) return;
+    if (!room) {
+      // Local-only mic: mute stops scoring it, like a muted LiveKit mic.
+      setFallbackOn(on);
+      return;
+    }
     setMicEnabled(room, on)
       .then(() => setCapture((c) => ({ ...c, mic: on, error: on ? null : c.error })))
       .catch((err: unknown) => {

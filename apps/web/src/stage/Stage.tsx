@@ -391,6 +391,10 @@ export default function Stage() {
           {livekit.status === "error" && !livekit.unconfigured && (
             <p className="err">{livekit.error}</p>
           )}
+          {/* Cameras down, local mic fallback failed too: say so before the take scores 0. */}
+          {livekit.status === "error" && livekit.capture.error && (
+            <p className="err">{livekit.capture.error}</p>
+          )}
           {livekit.status === "connected" && livekit.capture.error && (
             <p className={livekit.capture.mic ? "warn" : "err"}>
               {livekit.capture.error}{" "}
@@ -453,6 +457,10 @@ export default function Stage() {
               renderMenu={(p) =>
                 safetyMenuFor(room?.players.find((player) => player.id === p.identity))
               }
+              seats={(room?.players ?? [])
+                .filter((p) => !safety.blocked.has(p.id))
+                .map((p) => ({ id: p.id, name: p.displayName }))}
+              renderSeatMenu={(id) => safetyMenuFor(room?.players.find((player) => player.id === id))}
             />
             <KaraokeMachine
               title={song?.title ?? loungeName ?? "Chaos"}
@@ -542,7 +550,8 @@ export default function Stage() {
           </div>
         )}
 
-        {isChaos && (
+        {/* While a song plays, the turn guide pill shows this (same spot, same count). */}
+        {isChaos && room?.status !== "live" && (
           <p className="stage-dock dim">
             {loungeName ?? "Chaos"} · {room?.players.length ?? 0} live · no scoring
           </p>

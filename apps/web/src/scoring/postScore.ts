@@ -60,6 +60,14 @@ export async function postTurnScore(
       if (code === "SCORE_ALREADY_RECORDED") return { ok: true, alreadyRecorded: true };
       throw new ScoreRefused(code, res.status);
     }
+    // Not seated in this room (we left it) or a malformed post: a retry gets
+    // the same answer, so stop. Auth lapses and ROOM_NOT_FOUND (another
+    // instance may not have the room yet) keep retrying.
+    if (res.status === 400 || res.status === 404) {
+      const data = (await res.json().catch(() => null)) as { code?: unknown } | null;
+      const code = typeof data?.code === "string" ? data.code : "";
+      if (res.status === 400 || code === "PLAYER_NOT_IN_ROOM") throw new ScoreRefused(code || "BAD_REQUEST", res.status);
+    }
     lastError = new Error(`score post ${res.status}`);
     await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
   }

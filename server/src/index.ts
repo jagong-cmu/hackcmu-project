@@ -139,6 +139,23 @@ installProcessGuards();
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(here, "../.env") });
+/**
+ * The client re-sends queue:join every second while it waits (it refreshes
+ * the Mongo waiter's 20s TTL and polls for a pair), so count a queue join
+ * only after QueueJoinQuietMs with no join from that player in that mode.
+ */
+const QueueJoinQuietMs = 30_000;
+const lastQueueJoin = new Map<string, number>();
+function isNewQueueJoin(clientId: string, mode: string, now = Date.now()): boolean {
+  const key = `${mode}:${clientId}`;
+  const last = lastQueueJoin.get(key);
+  lastQueueJoin.set(key, now);
+  if (lastQueueJoin.size > 5000) {
+    for (const [k, t] of lastQueueJoin) if (now - t > QueueJoinQuietMs) lastQueueJoin.delete(k);
+  }
+  return last === undefined || now - last > QueueJoinQuietMs;
+}
+
 const PORT = Number(process.env.PORT ?? 8080);
 const ON_VERCEL = Boolean(process.env.VERCEL);
 const WEB_DIST = [
@@ -635,7 +652,9 @@ io.on("connection", (socket) => {
     const mode = modeOf(payload);
     if (!mode || !isQueueMode(mode)) return fail(socket, "BAD_MODE", "ranked or duet only");
 
-    void trackQueueJoined({ mode, distinctId: session.clientId }).catch(logOnce("trackQueueJoined"));
+    if (isNewQueueJoin(session.clientId, mode)) {
+      void trackQueueJoined({ mode, distinctId: session.clientId }).catch(logOnce("trackQueueJoined"));
+    }
 
     const waiting: Waiting = {
       socketId: socket.id,

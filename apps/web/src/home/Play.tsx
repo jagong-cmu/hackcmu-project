@@ -5,7 +5,7 @@ import { getDisplayName, validName } from "./identity.ts";
 import { useRoom } from "../rooms/RoomProvider.tsx";
 import { PageShell } from "../theme/PageShell.tsx";
 import { Button } from "../ui/Button.tsx";
-import { RankedSearching } from "./RankedWaiting.tsx";
+import { QueueNudgeMs, RankedSearching } from "./RankedWaiting.tsx";
 import "./pages.css";
 
 type PlayMode = Extract<Mode, "ranked" | "duet" | "chaos">;
@@ -95,6 +95,20 @@ export function Play() {
     if (named) hello(getDisplayName());
   }
 
+  // Alone in the Duet queue for a while: offer a private room instead.
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    setQuiet(false);
+    if (!matchmaking || isChaos || !connected) return;
+    const id = window.setTimeout(() => setQuiet(true), QueueNudgeMs);
+    return () => window.clearTimeout(id);
+  }, [matchmaking, isChaos, connected, playMode]);
+
+  function playFriend() {
+    queueLeave();
+    navigate(`/play/${playMode}`);
+  }
+
   function leave() {
     if (isChaos) roomLeave();
     else queueLeave();
@@ -133,6 +147,7 @@ export function Play() {
           queueLeave();
           roomLeave();
         }}
+        onFriend={playFriend}
       />
     );
   }
@@ -154,7 +169,14 @@ export function Play() {
         <div className="play-choices">
           <section className="pg-group play-waiting">
             <h2 className="t-menu-2">{copy.waiting}</h2>
-            <p>{connected ? copy.hint : "Connecting — you’ll be matched automatically."}</p>
+            <p>
+              {!connected
+                ? "Connecting — you’ll be matched automatically."
+                : quiet && !isChaos
+                  ? "Nobody yet. Keep waiting, or play a friend with a room code."
+                  : copy.hint}
+            </p>
+            {quiet && !isChaos ? <Button onClick={playFriend}>Play a friend</Button> : null}
             <Button onClick={leave}>{isChaos ? "Cancel" : "Leave queue"}</Button>
           </section>
         </div>

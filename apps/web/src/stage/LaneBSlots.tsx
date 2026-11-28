@@ -129,8 +129,11 @@ export function StageLyrics() {
   // Ranked/Duet open on an instrumental lead-in before the anchor line.
   const singFromSec = room?.mode === "chaos" ? null : singFromOf(clip);
   useMatchMomentCapture({
+    // matchId, not playAtUnixMs: the server re-arms playAt for turn B (which
+    // restarted the video and lost turn A) and clears it on results (an empty
+    // key skipped `settle`, so the video never finished: "Finishing video…").
     matchKey:
-      room?.playAtUnixMs && room.songId ? `${room.code}:${room.songId}:${room.playAtUnixMs}` : "",
+      room?.matchId != null && room.songId ? `${room.code}:${room.songId}:${room.matchId}` : "",
     singing: Boolean(singing && room?.mode !== "chaos"),
     recording: Boolean(recording && room?.mode !== "chaos"),
     windowMs: (windowSec ?? 20) * 1000,
@@ -630,8 +633,9 @@ export function StageResults() {
         ? current.eloDelta
         : -current.eloDelta
       : null;
+  // Duet has no winner, even when the server names the partner who stayed.
   const rankedWinner =
-    current.winnerId ?? (room.mode === "ranked" ? "draw" : null);
+    room.mode === "ranked" ? (current.winnerId ?? "draw") : null;
   const song = room.songId ? songById(room.songId) : undefined;
 
   return (

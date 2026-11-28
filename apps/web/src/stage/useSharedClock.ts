@@ -184,7 +184,11 @@ export function useSharedClock(clockPlay: ClockPlay | null): SharedClock {
     // hold two laptops inside 100ms of each other.
     const spin = () => {
       if (done) return;
-      if (serverNow() >= playAtUnixMs) begin();
+      const left = playAtUnixMs - serverNow();
+      if (left <= 0) begin();
+      // Chrome never runs rAF in a hidden tab: a player who tabbed away while
+      // waiting would hear nothing until they came back. Fall back to a timer.
+      else if (document.hidden) startTimer = window.setTimeout(spin, left);
       else spinFrame = requestAnimationFrame(spin);
     };
 
@@ -202,7 +206,7 @@ export function useSharedClock(clockPlay: ClockPlay | null): SharedClock {
 
     const leadMs = playAtUnixMs - serverNow();
     if (leadMs <= 0) begin();
-    else if (leadMs <= SPIN_LEAD_MS) spinFrame = requestAnimationFrame(spin);
+    else if (leadMs <= SPIN_LEAD_MS) spin();
     else startTimer = window.setTimeout(spin, leadMs - SPIN_LEAD_MS);
 
     return () => {

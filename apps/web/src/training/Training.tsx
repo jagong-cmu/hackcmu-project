@@ -517,6 +517,23 @@ export function Training() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pack, songId]);
 
+  /**
+   * A song cell was clicked (or Enter pressed on it): sing that song. The click
+   * can land before the hover's selection reaches state, which used to start
+   * the previously selected song instead.
+   */
+  function startSong(id: string) {
+    if (takeRef.current) return;
+    if (id !== songId) {
+      pickSong(id);
+      // pickSong clears any pending start; the effect below starts it once loaded.
+      pendingStartRef.current = id;
+      setStatus("Loading that song…");
+      return;
+    }
+    void start();
+  }
+
   function pickSong(id: string) {
     if (id === songId) return;
     // Mid-take (even while Chrome asks for the mic) the song is fixed.
@@ -575,7 +592,7 @@ export function Training() {
             songs={songs}
             selectedId={songId}
             onSelect={pickSong}
-            onStart={() => void start()}
+            onStart={startSong}
             onBack={() => navigate("/")}
           />
         </div>

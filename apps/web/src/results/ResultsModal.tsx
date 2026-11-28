@@ -168,14 +168,21 @@ export function ResultsModal({
   const youWon = Boolean(winnerId && youId && winnerId === youId);
   const theyWon = Boolean(winnerId && opponentId && winnerId === opponentId);
   const draw = winnerId === "draw";
-  const band = you.silence ? "bad" : scoreBand(you.overall);
+  // Someone left mid-match: the leave decides it, not your (maybe unsung) take.
+  // Before, the survivor of a turn-A leave saw "Mic check / We couldn't hear you".
+  const leftEarly = Boolean(forfeit) && you.silence;
+  const band = leftEarly ? (youWon ? "good" : "mid") : you.silence ? "bad" : scoreBand(you.overall);
   const ranked = Boolean(winnerId && youId);
   const coach = coachLine(you, {
     won: ranked ? youWon : null,
     draw,
     shared,
   });
-  const title = you.silence
+  const title = leftEarly
+    ? youWon
+      ? "You take it"
+      : "Match over"
+    : you.silence
     ? "Mic check"
     : shared != null
       ? "Duet locked in"
@@ -187,7 +194,13 @@ export function ResultsModal({
             ? "They take it"
             : coach.kicker;
   const gemini = you.verdict?.trim() ?? "";
+  const forfeitLine = youWon
+    ? "Your opponent left the match. You win by forfeit."
+    : ranked
+      ? "The match ended early because a player left."
+      : "Your partner left, so the duet ended early.";
   const showGemini =
+    !leftEarly &&
     Boolean(gemini) &&
     gemini !== coach.line &&
     gemini !== "We couldn't hear you.";
@@ -212,7 +225,7 @@ export function ResultsModal({
       songTitle,
       songArtist,
       kicker: coach.kicker,
-      caption: showGemini ? gemini : coach.line,
+      caption: leftEarly ? forfeitLine : showGemini ? gemini : coach.line,
     }),
   );
   useEffect(() => {
@@ -223,7 +236,11 @@ export function ResultsModal({
   const shown = useCountUp(you.silence ? 0 : heroTarget, true, CountUpMs);
   const theirs = useCountUp(opponent && !locked ? opponent.overall : 0, Boolean(opponent && !locked), CountUpMs);
   const versus = Boolean(opponent) || Boolean(opponentLeft) || ranked;
-  const headline = you.silence
+  const headline = leftEarly
+    ? youWon
+      ? "You win"
+      : "Match over"
+    : you.silence
     ? "Mic check"
     : shared != null
       ? "Duet"
@@ -333,8 +350,8 @@ export function ResultsModal({
           </>
         ) : (
           <>
-            <h2 id="results-title" className="km-res-head km-res-num" aria-label={you.silence ? "Mic check" : `Score ${heroTarget}`}>
-              {you.silence ? "Mic check" : <Digits value={shown} />}
+            <h2 id="results-title" className="km-res-head km-res-num" aria-label={leftEarly ? headline : you.silence ? "Mic check" : `Score ${heroTarget}`}>
+              {leftEarly ? headline : you.silence ? "Mic check" : <Digits value={shown} />}
             </h2>
             <Breakdown card={you} />
           </>
@@ -345,7 +362,7 @@ export function ResultsModal({
             {eloDelta === 0 ? "ELO unchanged" : <><Digits value={`${eloDelta > 0 ? "+" : "−"}${Math.abs(eloDelta)}`} /> ELO</>}
           </p>
         ) : null}
-        <p className="results-blurb">{showGemini ? gemini : coach.line}</p>
+        <p className="results-blurb">{leftEarly ? forfeitLine : showGemini ? gemini : coach.line}</p>
         <p className="sr-only" aria-live="polite">
           {landed ? `Final score ${you.silence ? "none" : heroTarget}${opponent && !locked && shared == null ? `, ${opponentName} ${opponent.overall}` : ""}` : ""}
         </p>

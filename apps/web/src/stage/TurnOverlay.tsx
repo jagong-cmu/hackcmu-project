@@ -145,7 +145,8 @@ export default function TurnOverlay({
   } else if (room.mode === "chaos" && room.status === "live") {
     guide = {
       title: "Chaos lounge",
-      body: "Whole song. No score. Sing whenever.",
+      // Carries the live count: the Stage's own count line sits under this pill.
+      body: `${room.players.length} live · Whole song. No score. Sing whenever.`,
     };
   }
 

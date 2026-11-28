@@ -57,7 +57,9 @@ let introPlayed = false;
 export function Home() {
   const navigate = useNavigate();
   const { mode, user } = useAuth();
-  const signedOut = mode === "accounts" && !user;
+  // "unconfigured" too: Settings has no name field without an account, so the
+  // name check sent players to a dead end. Sign-in explains what's off.
+  const signedOut = mode !== "dev-guest" && !user;
   const [intro] = useState(() => !introPlayed);
   const startId = useMemo(() => {
     const s = stored();
@@ -71,7 +73,8 @@ export function Home() {
 
   function go(e: Entry) {
     capture("mode selected", { mode: e.id, via: "home" });
-    if (signedOut) navigate(`/signin?next=${encodeURIComponent(e.to)}`);
+    // Leaderboard and Settings are open to everyone; only play needs an account.
+    if (signedOut && e.needsName) navigate(`/signin?next=${encodeURIComponent(e.to)}`);
     else if (e.needsName && !validName(getDisplayName())) navigate(`/settings?next=${encodeURIComponent(e.to)}`);
     else navigate(e.to);
   }

@@ -18,7 +18,8 @@ export function Settings() {
   const [params] = useSearchParams();
   const next = safeNextPath(params.get("next"), "/");
   const [name, setName] = useState(getDisplayName());
-  const [mongo, setMongo] = useState<boolean | null>(null);
+  // null while checking; "down" = no answer; "nodb" = server up, scores not saved.
+  const [conn, setConn] = useState<"ok" | "nodb" | "down" | null>(null);
   const [msg, setMsg] = useState("");
   const { mode, user } = useAuth();
   // Names belong to accounts: nothing to edit until you are signed in.
@@ -31,8 +32,8 @@ export function Settings() {
   useEffect(() => {
     fetch("/api/health")
       .then((r) => r.json())
-      .then((j) => setMongo(Boolean(j.mongo)))
-      .catch(() => setMongo(false));
+      .then((j: { ok?: boolean; mongo?: boolean }) => setConn(!j.ok ? "down" : j.mongo ? "ok" : "nodb"))
+      .catch(() => setConn("down"));
   }, []);
 
   async function save(e: FormEvent) {
@@ -80,7 +81,13 @@ export function Settings() {
         <section className="pg-group">
           <h2 className="t-label">Connection</h2>
           <p className="dim">
-            {mongo == null ? "Checking connection…" : mongo ? "Ready." : "Can't reach the server right now."}
+            {conn == null
+              ? "Checking connection…"
+              : conn === "ok"
+                ? "Ready."
+                : conn === "nodb"
+                  ? "Connected. Scores and ratings aren't being saved right now."
+                  : "Can't reach the server right now."}
           </p>
         </section>
         <LegalLinks className="settings-legal" />

@@ -40,6 +40,13 @@ const Tips = [
   "Headphones keep the track out of your mic.",
 ];
 
+/**
+ * After this long alone in a queue, offer the other way in: a private room for
+ * a friend (PRD §10: "30s timeout → retry or create a friend room"). The queue
+ * keeps going; this only adds the choice.
+ */
+export const QueueNudgeMs = 30_000;
+
 /** When this tab joined the queue, so the match-found screen can say how long it waited. */
 let queuedAt: number | null = null;
 
@@ -65,6 +72,7 @@ export function RankedSearching({
   notice,
   onLeave,
   onHome,
+  onFriend,
 }: {
   me: PlayerPublic | null;
   name: string;
@@ -72,9 +80,12 @@ export function RankedSearching({
   notice?: ReactNode;
   onLeave: () => void;
   onHome: () => void;
+  /** Leave the queue for a private room (shown after QueueNudgeMs alone). */
+  onFriend?: () => void;
 }) {
   const [since] = useState(() => (queuedAt = Date.now()));
   const now = useNow(1000);
+  const quiet = connected && now - since >= QueueNudgeMs;
   const media = useLocalMedia();
   const [tip, setTip] = useState(0);
 
@@ -132,7 +143,11 @@ export function RankedSearching({
             </span>
             <p className="t-label">Looking for a singer</p>
             <p className="rw-copy" role="status">
-              {connected ? "Stay here. The next person who taps Play is your match." : "Connecting. You'll be matched automatically."}
+              {!connected
+                ? "Connecting. You'll be matched automatically."
+                : quiet
+                  ? "Nobody yet. Keep waiting, or play a friend with a room code."
+                  : "Stay here. The next person who taps Play is your match."}
             </p>
           </div>
           <p className="rw-elo">
@@ -145,6 +160,11 @@ export function RankedSearching({
       }
       foot={
         <>
+          {quiet && onFriend ? (
+            <Button variant="secondary" onClick={onFriend}>
+              Play a friend
+            </Button>
+          ) : null}
           <Button variant="secondary" onClick={onLeave}>
             Leave queue
           </Button>
