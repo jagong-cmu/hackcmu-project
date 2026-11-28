@@ -43,6 +43,29 @@ export function getSupabase(): SupabaseClient | null {
   return client;
 }
 
+/**
+ * Can this browser reach Supabase Auth at all? A paused or deleted project
+ * loses its DNS name, so sign-in and every session refresh fail. Answers
+ * within `ms`; any network error, timeout, or 5xx is "no".
+ */
+export async function authReachable(ms = 4000): Promise<boolean> {
+  if (!url || !key) return false;
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(`${url}/auth/v1/health`, {
+      headers: { apikey: key },
+      signal: ctl.signal,
+      cache: "no-store",
+    });
+    return res.status < 500;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 /** Current access token (refreshed if stale), or null when signed out. */
 export async function getAccessToken(): Promise<string | null> {
   const sb = getSupabase();

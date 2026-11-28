@@ -31,14 +31,18 @@ import {
 import type { VoiceProfile } from "../scoring/voiceRange.ts";
 import { bindAccount, nameFromUser, safeNext, unbindAccount } from "./account.ts";
 import type { ClientAuthMode } from "./authMode.ts";
-import { authMode, getSupabase } from "./supabase.ts";
+import { authMode, authReachable, getSupabase } from "./supabase.ts";
 import "./auth.css";
 
 export type AuthContextValue = {
   /** "accounts" normally; "unconfigured" fails closed; "dev-guest" is local dev only. */
   mode: ClientAuthMode;
-  /** False until the stored session (or an OAuth `?code=`) has been read. */
+  /** False until the stored session (or an OAuth `?code=`) has been read, at most SESSION_TIMEOUT_MS. */
   ready: boolean;
+  /** Supabase Auth did not answer: sign-in cannot work right now. */
+  serviceDown: boolean;
+  /** Check Supabase Auth again (the "Try again" on /signin). */
+  recheckService: () => void;
   /** True when Google accounts are on (mode === "accounts"). */
   configured: boolean;
   user: User | null;
@@ -74,6 +78,13 @@ const NEXT_KEY = "karaoke.authNext";
 const RETRY_MS = 30_000;
 /** Give up waiting on a fresh account read after this; fall back to the stored copy. */
 const FRESH_TIMEOUT_MS = 4_000;
+/**
+ * Stop showing "Checking your session…" after this. A stored session whose
+ * token expired is refreshed inside getSession(), and supabase-js retries an
+ * unreachable server with no limit, so a down Supabase kept that screen up.
+ * A late answer still signs the player in.
+ */
+const SESSION_TIMEOUT_MS = 4_000;
 
 /** Where /signin should send the user once the Google round trip is done. */
 export function peekAuthNext(): string | null {
@@ -97,6 +108,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { hello } = useRoom();
   const configured = authMode === "accounts";
   const [ready, setReady] = useState(!configured);
+  const [serviceDown, setServiceDown] = useState(false);
+  const [serviceCheck, setServiceCheck] = useState(0);
+  const recheckService = useCallback(() => setServiceCheck((n) => n + 1), []);
   const [user, setUser] = useState<User | null>(null);
   const [freshFor, setFreshFor] = useState<string | null>(null);
   const [mirrorVersion, setMirrorVersion] = useState(0);
@@ -186,7 +200,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!sb) return;
     let cancelled = false;
 
+    // Never wait on getSession() forever (see SESSION_TIMEOUT_MS).
+    const giveUp = window.setTimeout(() => {
+      if (!cancelled) setReady(true);
+    }, SESSION_TIMEOUT_MS);
+
     void sb.auth.getSession().then(({ data }) => {
+      window.clearTimeout(giveUp);
       if (cancelled) return;
       setLatestAccessToken(data.session?.access_token ?? null);
       const stored = data.session?.user ?? null;
@@ -227,9 +247,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(giveUp);
       sub.subscription.unsubscribe();
     };
   }, [apply]);
+
+  // Is Supabase Auth up? Checked on load and on "Try again".
+  useEffect(() => {
+    if (!configured) return;
+    let cancelled = false;
+    void authReachable().then((ok) => {
+      if (!cancelled) setServiceDown(!ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [configured, serviceCheck]);
 
   const signInWithGoogle = useCallback(async (next: string) => {
     const sb = getSupabase();
@@ -298,6 +331,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       mode: authMode,
       ready,
+      serviceDown,
+      recheckService,
       configured,
       user,
       accountFresh,
@@ -310,6 +345,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       ready,
+      serviceDown,
+      recheckService,
       configured,
       user,
       accountFresh,

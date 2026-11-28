@@ -28,7 +28,7 @@ function redirectError(params: URLSearchParams): string | null {
  * never done it.
  */
 export function SignIn() {
-  const { mode, ready, user, accountFresh, onboarding } = useAuth();
+  const { mode, ready, user, accountFresh, onboarding, serviceDown, recheckService } = useAuth();
   const [params] = useSearchParams();
   const queryNext = params.get("next");
   const returning = params.has("code");
@@ -53,6 +53,18 @@ export function SignIn() {
       <div className="auth-card">
         {!ready || signedIn || (returning && !urlError) ? (
           <p className="dim">{returning || signedIn ? "Signing you in…" : "Checking your session…"}</p>
+        ) : serviceDown ? (
+          // Supabase Auth is unreachable: the Google button would only lead to a
+          // "site can't be reached" page.
+          <>
+            <p className="err" role="alert">
+              Sign-in is down right now, so matches and Training can't start. The
+              leaderboard and stats still work.
+            </p>
+            <button type="button" className="cta" onClick={recheckService}>
+              Try again
+            </button>
+          </>
         ) : (
           <>
             <GoogleButton next={next} oneTap />
