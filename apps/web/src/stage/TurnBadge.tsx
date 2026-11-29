@@ -1,9 +1,11 @@
 /**
- * LANE A — YOUR TURN / THEIR TURN (PRD §6.1).
- * Duet live follows the current lyric part, not a swap beat.
+ * LANE A — YOUR TURN / RYAN'S TURN (PRD §6.1).
+ * Ranked names the singer (see turnCues.ts). Duet live follows the current
+ * lyric part, not a swap beat.
  */
 import type { RoomState } from "@karaoke/shared";
 import type { DuetVoiceCue } from "./StageContext.tsx";
+import { rankedCopy } from "./turnCues.ts";
 
 export default function TurnBadge({
   room,
@@ -44,14 +46,20 @@ export default function TurnBadge({
         case "live":
           if (!duetVoice && room.status === "countdown") return "GET READY";
           if (duetVoice === "both") return "TOGETHER";
-          if (duetVoice === "rest" || !duetVoice) return "WAIT";
-          return duetVoice === seat ? "YOU" : "THEM";
+          if (duetVoice === "rest" || !duetVoice) return "REST";
+          if (duetVoice === seat) return "YOUR LINE";
+          {
+            const name = room.players.find((p) => p.id !== myPlayerId)?.displayName?.trim();
+            return name ? `${name.toUpperCase()}'S LINE` : "THEIR LINE";
+          }
         case "results":
           return "RESULTS";
         default:
           return "DUET";
       }
     }
+    const ranked = rankedCopy(room, myPlayerId);
+    if (ranked) return ranked.badge.toUpperCase();
     switch (room.status) {
       case "lobby":
         return "LOBBY";
@@ -70,11 +78,11 @@ export default function TurnBadge({
   })();
 
   const active =
-    (singing && (room.status === "turnA" || room.status === "turnB")) ||
+    (singing && (room.status === "turnA" || room.status === "turnB" || room.status === "countdown" || room.status === "swap")) ||
     (room.mode === "duet" && room.status === "live" && duetMine);
   const together = room.mode === "duet" && room.status === "live" && duetVoice === "both";
   return (
-    <span className={together ? "badge together" : active ? "badge you" : "badge them"}>
+    <span className={together ? "badge together" : active ? "badge you" : "badge them"} title={label}>
       {label}
     </span>
   );

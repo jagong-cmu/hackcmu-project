@@ -10,6 +10,7 @@ import { Digits } from "../ui/Digits.tsx";
 import { Images } from "../ui/assets.ts";
 import { Img } from "../ui/Img.tsx";
 import type { ScoreBits } from "../scoring/ScoreBars.tsx";
+import type { PanelTurn } from "./turnCues.ts";
 import "./machine.css";
 
 /** The fixed stage the desktop layout is drawn at, then scaled to fit. */
@@ -148,6 +149,7 @@ export function ScorePanel({
   combo,
   scoreLabel,
   hideScore = false,
+  turn = null,
 }: {
   side: "you" | "them";
   name: string;
@@ -158,11 +160,20 @@ export function ScorePanel({
   scoreLabel?: string;
   /** Duet: the other panel shows no score of its own. */
   hideScore?: boolean;
+  /** Whose turn: "Singing" lights the panel, anything else dims it. */
+  turn?: PanelTurn | null;
 }) {
   const pct = (n: number | undefined) => (card && n != null ? `${Math.round(n)}%` : "--");
+  const turnClass = turn ? (turn.live ? " is-singing" : " is-resting") : "";
   return (
-    <section className={`km-panel km-${side}`} aria-label={`${name} score`}>
+    <section className={`km-panel km-${side}${turnClass}`} aria-label={`${name} score`}>
       <div className="km-panel-in">
+        {turn ? (
+          <p className={`km-turn${turn.live ? " is-live" : ""}`}>
+            {turn.live ? <i aria-hidden="true" /> : null}
+            {turn.label}
+          </p>
+        ) : null}
         <div className="km-cam">{camera}</div>
         <p className="km-name">{name}</p>
         {hideScore ? null : (

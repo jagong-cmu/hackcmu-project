@@ -404,8 +404,11 @@
   text-align: center;
   max-width: min(34rem, 92vw);
 }
-.turn-guide.wait { border-color: var(--ice); }
-.turn-guide.go { border-color: var(--ice); }
+/* Your turn reads red (your colour), theirs blue (theirs), like the panels. */
+.turn-guide.wait { border-color: var(--blue); }
+.turn-guide.wait strong { color: var(--blue-text); }
+.turn-guide.go { border-color: var(--red); }
+.turn-guide.go strong { color: var(--red-text); }
 .turn-guide strong {
   font-family: var(--font-display);
   text-transform: uppercase; /* the previous display face was caps-only; keep the look */
@@ -456,7 +459,13 @@
   text-shadow: 0 2px 28px rgb(var(--bg-rgb) / 0.55);
 }
 .countdown-go { color: var(--red-text); }
-.countdown-wait { color: var(--muted); }
+.countdown-them { color: var(--blue-text); }
+.countdown-sub {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-song);
+  text-shadow: 0 2px 18px rgb(var(--bg-rgb) / 0.7);
+}
 .countdown-num {
   margin: 0;
   font-family: var(--font-display);
@@ -494,7 +503,15 @@
 .timer .bar { height: 4px; background: var(--line-soft); border-radius: 999px; overflow: hidden; }
 .timer .bar span { display: block; height: 100%; background: var(--ice); }
 
-.stage.stage-fit .badge { font-size: var(--fs-label); padding: 0.2rem 0.65rem; white-space: nowrap; }
+.stage.stage-fit .badge {
+  font-size: var(--fs-label);
+  padding: 0.2rem 0.65rem;
+  white-space: nowrap;
+  /* It carries a name now ("RYAN'S TURN"); a long one must not push the header. */
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .slot-empty { color: var(--muted); font-size: var(--fs-label); }
 .warn { color: var(--ice); font-size: var(--fs-song); }

@@ -8,22 +8,13 @@ import { serverNow } from "../rooms/timeSync.ts";
 import type { ClockPlay } from "../rooms/RoomProvider.tsx";
 import CountdownOverlay from "./CountdownOverlay.tsx";
 import { showCountdownOverlay, showSwapOverlay } from "./formatCountdown.ts";
+import { DuetVeil, rankedCopy } from "./turnCues.ts";
 
 type Beat =
   | { kind: "turn"; title: string; sub: string }
   | { kind: "together" }
   | { kind: "chaos" }
   | { kind: "time" };
-
-/** What the clip opens on: the server flips first lyric vs chorus per match. */
-function clipPart(room: RoomState): string {
-  return room.clipAnchor === "firstLyric" ? "opening" : "chorus";
-}
-
-function isSingingTurn(room: RoomState, myPlayerId: string | null): boolean {
-  if (room.mode === "duet" || room.mode === "chaos") return true;
-  return Boolean(myPlayerId && room.activeSingerId === myPlayerId);
-}
 
 export default function TurnOverlay({
   room,
@@ -51,20 +42,12 @@ export default function TurnOverlay({
     if (status === prev) return;
     prevStatus.current = status;
 
-    const singer = room.players.find((p) => p.id === room.activeSingerId);
-    const mine = Boolean(myPlayerId && room.activeSingerId === myPlayerId);
-
     if (status === "swap") {
       return;
     }
     if (status === "turnA" || status === "turnB") {
-      setBeat({
-        kind: "turn",
-        title: mine ? "YOUR TURN" : "WAIT",
-        sub: mine
-          ? `Sing this ${clipPart(room)}. They are watching.`
-          : `Don't sing. ${singer?.displayName ?? "They"} have the mic.`,
-      });
+      const flash = rankedCopy(room, myPlayerId)?.flash;
+      if (flash) setBeat({ kind: "turn", title: flash.title, sub: flash.sub });
       return;
     }
     if (status === "live") {
@@ -101,9 +84,7 @@ export default function TurnOverlay({
   if (!room) return null;
 
   const mine = Boolean(myPlayerId && room.activeSingerId === myPlayerId);
-  const singer = room.players.find((p) => p.id === room.activeSingerId);
-  const themName =
-    room.players.find((p) => p.id !== myPlayerId)?.displayName ?? singer?.displayName ?? "They";
+  const ranked = rankedCopy(room, myPlayerId);
   const msUntil = (clockPlay?.playAtUnixMs ?? room.playAtUnixMs ?? 0) - now;
   const hasClock = clockPlay != null || room.playAtUnixMs != null;
   const prePlay = hasClock && msUntil > 0;
@@ -122,21 +103,8 @@ export default function TurnOverlay({
     hasClock;
 
   let guide: { title: string; body: string } | null = null;
-  if (room.mode === "ranked" && (room.status === "turnA" || room.status === "turnB")) {
-    guide = mine
-      ? { title: "Your turn", body: `Sing this ${clipPart(room)}. They wait and watch.` }
-      : {
-          title: "Wait",
-          body: `${themName} is singing. Stay quiet${room.status === "turnA" ? " — you go next" : ""}.`,
-        };
-  } else if (room.mode === "ranked" && room.status === "countdown") {
-    guide = mine
-      ? { title: "Your turn", body: `Sing this ${clipPart(room)}.` }
-      : { title: "Wait", body: `${themName} sings first. Stay quiet.` };
-  } else if (room.mode === "ranked" && room.status === "swap") {
-    guide = mine
-      ? { title: "You're next", body: `Same ${clipPart(room)}. Get ready.` }
-      : { title: "Wait", body: `${themName} is up next. Don't sing yet.` };
+  if (ranked) {
+    guide = ranked.guide;
   } else if (room.mode === "duet" && (room.status === "countdown" || room.status === "live")) {
     guide = {
       title: "Sing together",
@@ -155,7 +123,7 @@ export default function TurnOverlay({
       {overlayUp ? (
         <CountdownOverlay
           remainingMs={msUntil}
-          singing={isSingingTurn(room, myPlayerId)}
+          copy={ranked?.veil ?? DuetVeil}
           phase={swapping ? "swap" : "countdown"}
         />
       ) : null}
@@ -168,9 +136,7 @@ export default function TurnOverlay({
               ? "Sing your lines"
               : room.mode === "chaos"
                 ? "Open mic"
-                : mine
-                  ? "Sing now"
-                  : "Stay quiet"}
+                : (ranked?.go ?? (mine ? "Sing now" : "Listen"))}
           </p>
         </div>
       ) : null}

@@ -364,6 +364,47 @@
   color: var(--text);
 }
 
+/* Whose turn: a chip over the cam. The singer's panel lights in its side's
+   colour; the other one steps back so the eye lands on the singer. */
+.km-turn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.km-them .km-turn { align-self: flex-end; }
+/* The "you" panel's top-left corner leans in; keep the chip clear of it. */
+.km-you .km-turn { margin-left: 10px; }
+.km-turn.is-live { color: var(--on-red); border-color: transparent; }
+.km-you .km-turn.is-live { background: var(--red); }
+.km-them .km-turn.is-live { background: var(--blue); color: var(--bg); }
+.km-turn > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: km-turn-pulse 1.1s ease-in-out infinite;
+}
+@keyframes km-turn-pulse { 50% { opacity: 0.25; } }
+.km-panel { transition: box-shadow var(--dur-slow) var(--ease), filter var(--dur-slow) var(--ease); }
+.km-you.is-singing { box-shadow: 0 0 0 2px var(--red), 0 0 28px rgb(var(--red-rgb) / 0.45); }
+.km-them.is-singing { box-shadow: 0 0 0 2px var(--blue), 0 0 28px rgb(var(--blue-rgb) / 0.45); }
+.km-panel.is-resting .km-cam,
+.km-panel.is-resting .km-name { filter: brightness(0.6) saturate(0.6); }
+@media (prefers-reduced-motion: reduce) {
+  .km-turn > i { animation: none; }
+  .km-panel { transition: none; }
+}
+
 /* Camera tile as a small monitor on top of the panel. */
 .km-cam { align-self: stretch; }
 .km-cam .stage-cam { display: block; height: auto; }
@@ -459,6 +500,15 @@
 
 /* The legacy `.stage-fit > *` rule makes children relative; the hint bar stays fixed. */
 .stage.stage-fit.km-page > .key-hints { position: fixed; }
+/* The turn flash too: the legacy rule dropped it into the flow at the bottom,
+   where "WAIT" printed over the guide pill. Pin it to the viewport. */
+.stage.stage-fit.km-page > .callout.flash { position: fixed; inset: 0; }
+/* "CHRISTOPHER'S TURN" must wrap, not run off the screen. */
+.stage.stage-fit.km-page > .callout.flash .callout-title {
+  max-width: 92vw;
+  font-size: clamp(2.5rem, 7vw, calc(var(--fs-score) * 2.4));
+  overflow-wrap: anywhere;
+}
 /* Same for the turn guide: pinned bottom-centre instead of pushed below the fold.
    Stacked layouts scroll, so there it sits in the flow under the panels. */
 .stage.stage-fit.km-page > .turn-guide { position: fixed; top: auto; bottom: var(--sp-4); }

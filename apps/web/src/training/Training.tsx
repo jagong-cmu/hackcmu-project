@@ -39,6 +39,7 @@ import { mmss, ProgressBar } from "../stage/ClipTimer.tsx";
 import { Digits } from "../ui/Digits.tsx";
 import "./training.css";
 import CountdownOverlay from "../stage/CountdownOverlay.tsx";
+import { SoloVeil } from "../stage/turnCues.ts";
 import { capture } from "../analytics/posthog.ts";
 import { useVoiceProfile } from "../auth/AuthProvider.tsx";
 
@@ -678,7 +679,7 @@ export function Training() {
       </div>
       <KeyHintBar hints={singing ? [{ keys: ["Esc"], label: countMs != null ? "Cancel" : "Stop & score" }] : IdleHints} />
 
-      {countMs != null ? <CountdownOverlay remainingMs={countMs} singing /> : null}
+      {countMs != null ? <CountdownOverlay remainingMs={countMs} copy={SoloVeil} /> : null}
       {scoring && !card ? <ScoringWait /> : null}
       {card ? (
         <ResultsModal
