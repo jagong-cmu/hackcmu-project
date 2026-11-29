@@ -660,10 +660,6 @@ export function StageResults() {
         roomLeave();
         navigate("/");
       }}
-      onPickSong={() => {
-        roomLeave();
-        navigate(`/play/${room.mode}`);
-      }}
       rematch={rematch}
       onRematch={rematch?.kind === "unavailable" ? undefined : rematchRequest}
       onRematchCancel={rematchCancel}

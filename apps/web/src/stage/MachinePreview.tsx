@@ -143,7 +143,6 @@ export function MachinePreview() {
           onHome={() => navigate("/")}
           onRematch={ranked ? () => undefined : undefined}
           onAgain={ranked ? undefined : () => undefined}
-          onPickSong={() => undefined}
         />
         </div>
       ) : null}
