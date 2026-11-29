@@ -3,14 +3,24 @@
  * the server-authoritative `room.rematch` / `room.rematchLapse` and the
  * synced server clock. Pure (no React, no DOM) so the server test suite can import it.
  */
-import type { RoomState } from "@karaoke/shared";
+import { RematchWindowMs, type RematchOffer, type RoomState } from "@karaoke/shared";
 
 /** How long a "rematch lapsed" notice stays on screen. */
 export const RematchNoticeMs = 4000;
 
+/**
+ * After the opponent's offer expires, my Rematch tap still accepts it for this
+ * long (the server starts the match at once). Mirrors LateAcceptMs in
+ * server/src/rematch.ts; the rematch test suite checks that they agree.
+ */
+export const LateAcceptMs = 3 * RematchWindowMs;
+
 export type RematchView =
-  /** Nobody has asked. Rematch button proposes. */
-  | { kind: "idle"; notice: string | null }
+  /**
+   * Nobody has an open offer. The Rematch button proposes, or, when
+   * `lateInvite` is set, accepts the opponent's offer that just timed out.
+   */
+  | { kind: "idle"; notice: string | null; lateInvite?: boolean }
   /** I asked; waiting for the opponent. Button cancels. */
   | { kind: "waiting"; opponentName: string; secondsLeft: number }
   /** Opponent asked; I can accept or decline. */
@@ -23,6 +33,8 @@ export function rematchView(
   myPlayerId: string,
   now: number,
   lastOpponentName = "Your opponent",
+  /** The last open offer this client saw, so an expiry can say whose it was. */
+  lastOffer: RematchOffer | null = null,
 ): RematchView {
   const opponent = room.players.find((p) => p.id !== myPlayerId);
   const opponentName = opponent?.displayName ?? lastOpponentName;
@@ -38,6 +50,17 @@ export function rematchView(
   }
 
   const lapse = room.rematchLapse;
+  // Their offer timed out a moment ago: my tap still accepts it.
+  if (
+    lapse?.reason === "expired" &&
+    lastOffer &&
+    lastOffer.openedAtUnixMs < lapse.atUnixMs &&
+    lastOffer.requestedBy.includes(opponent.id) &&
+    !lastOffer.requestedBy.includes(myPlayerId) &&
+    now - lapse.atUnixMs <= LateAcceptMs
+  ) {
+    return { kind: "idle", notice: `${opponentName} wants a rematch.`, lateInvite: true };
+  }
   let notice: string | null = null;
   if (lapse && now - lapse.atUnixMs < RematchNoticeMs) {
     const mine = lapse.byPlayerId === myPlayerId;

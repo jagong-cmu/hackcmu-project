@@ -310,6 +310,7 @@ export function startMatch(io: Server, room: Room): void {
   room.settled = false;
   room.rematch = null;
   room.rematchLapse = null;
+  room.rematchExpired = null;
 
   const isDuet = room.mode === "duet";
   const song = pickSong(room.songId);

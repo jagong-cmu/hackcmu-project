@@ -127,7 +127,15 @@ export type Room = {
   rematch: RematchOffer | null;
   /** Why the last rematch offer closed without a match. Kept for client messaging. */
   rematchLapse: RematchLapse | null;
+  /**
+   * Who had asked when the last offer expired. A Rematch tap from the other
+   * seat soon after still counts as an accept (see rematch.ts LateAcceptMs).
+   */
+  rematchExpired: RematchExpired | null;
 };
+
+/** The seats that had asked for a rematch when the offer timed out. */
+export type RematchExpired = { requestedBy: string[]; atUnixMs: number };
 
 /** One seat of a match's roster (Room.matchSeats). */
 export type MatchSeat = { id: string; clientId: string; displayName: string; elo: number };
@@ -183,6 +191,7 @@ function blankRoom(code: string, mode: Mode, persistent: boolean): Room {
     settled: false,
     rematch: null,
     rematchLapse: null,
+    rematchExpired: null,
   };
 }
 
@@ -385,6 +394,7 @@ export function resetToLobby(room: Room): void {
   room.settled = false;
   room.rematch = null;
   room.rematchLapse = null;
+  room.rematchExpired = null;
   for (const player of room.players) player.ready = false;
 }
 

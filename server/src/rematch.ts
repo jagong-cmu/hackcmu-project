@@ -6,6 +6,11 @@
  * a decline, a cancel, or a seat leaving closes the offer and records a
  * `rematchLapse` so both clients can say why.
  *
+ * A tap from the other seat up to LateAcceptMs after an offer expired still
+ * accepts it. Without this, a player who read the results a little too long
+ * opened a second offer, and the first player had to accept their own
+ * rematch.
+ *
  * Pure state only — no Socket.IO, no timers. clock.ts drives it.
  */
 import {
@@ -14,7 +19,14 @@ import {
   type RematchLapseReason,
   type RematchOffer,
 } from "@karaoke/shared";
-import type { Room } from "./rooms.ts";
+import type { RematchExpired, Room } from "./rooms.ts";
+
+/**
+ * After an offer expires, a Rematch tap from a seat that had not asked still
+ * counts as an accept for this long. Mirrors LateAcceptMs in the web
+ * rematchView.ts (the test suite checks that the two agree).
+ */
+export const LateAcceptMs = 3 * RematchWindowMs;
 
 export type RematchOutcome =
   /** Not applicable (wrong mode/status, unknown player). Nothing changed. */
@@ -36,6 +48,7 @@ function lapse(
 ): void {
   room.rematch = null;
   room.rematchLapse = { reason, byPlayerId, atUnixMs: now };
+  room.rematchExpired = null;
 }
 
 /** True when an open offer has been confirmed by every seated player. */
@@ -52,11 +65,30 @@ export function expireRematch(room: Room, now = Date.now()): boolean {
   if (!offer) return false;
   if (room.status !== "results") {
     room.rematch = null;
+    room.rematchExpired = null;
     return true;
   }
   if (now < offer.deadlineUnixMs) return false;
   lapse(room, "expired", null, now);
+  room.rematchExpired = { requestedBy: [...offer.requestedBy], atUnixMs: now };
   return true;
+}
+
+/**
+ * The seats whose offer just expired, if `playerId` may still accept it:
+ * the newest lapse is that expiry, it is recent, the tapper had not asked,
+ * and someone who asked is still seated.
+ */
+function lateOffer(room: Room, playerId: string, now: number): string[] | null {
+  const expired = room.rematchExpired;
+  const lapsed = room.rematchLapse;
+  if (!expired || !lapsed || lapsed.reason !== "expired") return null;
+  // A newer lapse (decline, cancel, leave) merged in from a snapshot wins.
+  if (lapsed.atUnixMs !== expired.atUnixMs) return null;
+  if (now - expired.atUnixMs > LateAcceptMs) return null;
+  if (expired.requestedBy.includes(playerId)) return null;
+  const seated = expired.requestedBy.filter((id) => room.players.some((p) => p.id === id));
+  return seated.length > 0 ? seated : null;
 }
 
 export function requestRematch(
@@ -78,8 +110,11 @@ export function requestRematch(
   if (!offer) {
     // Strictly after the last lapse so snapshot merges can order them.
     const openedAtUnixMs = Math.max(now, (room.rematchLapse?.atUnixMs ?? 0) + 1);
+    // The other seat asked a moment ago: this tap accepts that offer.
+    const askedBefore = lateOffer(room, playerId, now) ?? [];
+    room.rematchExpired = null;
     room.rematch = {
-      requestedBy: [playerId],
+      requestedBy: [...askedBefore, playerId],
       openedAtUnixMs,
       deadlineUnixMs: openedAtUnixMs + RematchWindowMs,
     };
@@ -120,13 +155,19 @@ export function mergeRematchSnap(
   room: Room,
   offer: RematchOffer | null | undefined,
   lapsed: RematchLapse | null | undefined,
+  expired?: RematchExpired | null,
 ): void {
   if (room.status !== "results") {
     room.rematch = null;
+    room.rematchExpired = null;
     return;
   }
   if (lapsed && (!room.rematchLapse || lapsed.atUnixMs > room.rematchLapse.atUnixMs)) {
     room.rematchLapse = { ...lapsed };
+  }
+  // The isolate that saw the offer expire knows who had asked; keep the newest.
+  if (expired && (!room.rematchExpired || expired.atUnixMs > room.rematchExpired.atUnixMs)) {
+    room.rematchExpired = { requestedBy: [...expired.requestedBy], atUnixMs: expired.atUnixMs };
   }
   const lapseAt = room.rematchLapse?.atUnixMs ?? Number.NEGATIVE_INFINITY;
 

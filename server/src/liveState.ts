@@ -28,6 +28,7 @@ import {
   type MatchResult,
   type MatchSeat,
   type Player,
+  type RematchExpired,
   type Room,
 } from "./rooms.ts";
 import type { Waiting } from "./matchmaking.ts";
@@ -77,6 +78,8 @@ export type RoomSnap = {
   /** Open rematch offer while in results. Older snaps carried `rematchAtMs` instead; ignored. */
   rematch?: RematchOffer | null;
   rematchLapse?: RematchLapse | null;
+  /** Who had asked when the last offer expired (late accept). Older snaps lack it. */
+  rematchExpired?: RematchExpired | null;
   /**
    * See Room.rated / isPrivate / hostId. Fixed for the room's life. Absent on
    * snaps written before private rooms were unrated: such a room keeps
@@ -348,6 +351,7 @@ export function snapFromRoom(room: Room): RoomSnap {
     settled: room.settled,
     rematch: room.rematch,
     rematchLapse: room.rematchLapse,
+    rematchExpired: room.rematchExpired,
     rated: room.rated,
     isPrivate: room.isPrivate,
     hostId: room.hostId,
@@ -405,6 +409,7 @@ export function applySnap(room: Room, snap: RoomSnap): void {
     room.settled = false;
     room.rematch = null;
     room.rematchLapse = null;
+    room.rematchExpired = null;
   }
   // The mirror case: this isolate already restarted (countdown+) and the snap
   // is still the previous match's results. Do not let it rewind or re-settle us.
@@ -435,7 +440,7 @@ export function applySnap(room: Room, snap: RoomSnap): void {
     room.lastEloDelta = snap.lastEloDelta;
     if (snap.lastWinnerId !== undefined) room.lastWinnerId = snap.lastWinnerId;
   }
-  mergeRematchSnap(room, snap.rematch, snap.rematchLapse);
+  mergeRematchSnap(room, snap.rematch, snap.rematchLapse, snap.rematchExpired);
   if (snap.matchSeats && room.matchId != null && snap.matchSeats.matchId === room.matchId) {
     room.matchSeats = {
       matchId: snap.matchSeats.matchId,
