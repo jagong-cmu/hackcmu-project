@@ -1,6 +1,7 @@
 /**
  * The karaoke machine: mode label, machine body, score panels, progress.
- * Desktop draws a fixed 1208×520 stage and scales it (MachineStage);
+ * Desktop draws a fixed-size stage (STAGE_W × STAGE_H in KaraokeMachine.tsx)
+ * and scales it (MachineStage);
  * under 900px it stacks instead. Selectors are scoped deep enough to beat
  * the legacy .lyrics / .pitch-guide / .tile rules in index.css and theme.css.
  */
