@@ -1,6 +1,6 @@
 /**
  * The karaoke machine: mode tabs, machine body, score panels, progress.
- * Desktop draws a fixed 1348×520 stage and scales it (MachineStage);
+ * Desktop draws a fixed 1208×520 stage and scales it (MachineStage);
  * under 900px it stacks instead. Selectors are scoped deep enough to beat
  * the legacy .lyrics / .pitch-guide / .tile rules in index.css and theme.css.
  */
