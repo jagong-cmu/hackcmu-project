@@ -1,16 +1,17 @@
 /**
- * The karaoke machine: mode tabs, machine body, score panels, progress.
+ * The karaoke machine: mode label, machine body, score panels, progress.
  * Desktop draws a fixed 1208×520 stage and scales it (MachineStage);
  * under 900px it stacks instead. Selectors are scoped deep enough to beat
  * the legacy .lyrics / .pitch-guide / .tile rules in index.css and theme.css.
  */
 
-/* ---- mode tabs ---------------------------------------------------------- */
+/* ---- mode label (one tab: the room's mode) -------------------------------- */
 
 .km-tabs {
   display: flex;
   justify-content: center;
   gap: var(--sp-3);
+  margin: 0;
   padding: 2px var(--sp-4);
 }
 .km-tab {
@@ -25,6 +26,14 @@
   color: var(--muted);
 }
 .km-tab > span { transform: skewX(14deg); }
+.km-tabs .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* The room's mode, not a choice of yours: ice, not red. */
 .km-tab.is-active {
   background: rgb(var(--ice-rgb) / 0.12);
@@ -476,12 +485,6 @@
     overflow: visible;
   }
   .km-page .key-hints { display: none; }
-  .km-tabs {
-    justify-content: flex-start;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 2px var(--sp-4);
-  }
   .km-fit { flex: none; }
   .km-stage {
     position: static;

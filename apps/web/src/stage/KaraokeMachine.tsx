@@ -1,5 +1,5 @@
 /**
- * The singing view as a karaoke machine: mode tabs, the machine body (LCD
+ * The singing view as a karaoke machine: mode label, the machine body (LCD
  * screen with the pitch lane and lyrics, PITCH LOCK meter), score panels on
  * either side and a progress bar. Layout only: every number comes in as a prop.
  * Used by Stage (Ranked / Duet / Chaos) and, via B's Training, solo.
@@ -18,22 +18,28 @@ const STAGE_H = 520;
 /** Matches the stacked breakpoint in machine.css. */
 const STACKED_PX = 900;
 
-const TABS: { mode: Mode; label: string }[] = [
-  { mode: "ranked", label: "Ranked" },
-  { mode: "duet", label: "Duet" },
-  { mode: "chaos", label: "Chaos" },
-];
+const MODE_LABELS: Record<Mode, string> = {
+  ranked: "Ranked",
+  duet: "Duet",
+  chaos: "Chaos",
+  training: "Training",
+};
 
-/** Shows which mode this room is. Not navigation: the mode is fixed once seated. */
-export function ModeTabs({ mode }: { mode: Mode }) {
+/**
+ * The room's mode, as one label. Not navigation: the mode is fixed once
+ * seated, so showing the other modes beside it only made players ask which
+ * one they were in.
+ */
+export function ModeLabel({ mode }: { mode: Mode }) {
   return (
-    <nav className="km-tabs" aria-label="Mode">
-      {TABS.map((t) => (
-        <span key={t.mode} className={`km-tab${t.mode === mode ? " is-active" : ""}`} aria-current={t.mode === mode ? "true" : undefined}>
-          <span className="t-tab">{t.label}</span>
+    <p className="km-tabs">
+      <span className="km-tab is-active">
+        <span className="t-tab">
+          <span className="sr-only">Mode: </span>
+          {MODE_LABELS[mode]}
         </span>
-      ))}
-    </nav>
+      </span>
+    </p>
   );
 }
 

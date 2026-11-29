@@ -30,7 +30,7 @@ import TurnBadge from "./TurnBadge.tsx";
 import ClipTimer, { ClipClock } from "./ClipTimer.tsx";
 import TurnOverlay from "./TurnOverlay.tsx";
 import { VoiceWave } from "../theme/VoiceWave.tsx";
-import { KaraokeMachine, MachineStage, ModeTabs, ScorePanel } from "./KaraokeMachine.tsx";
+import { KaraokeMachine, MachineStage, ModeLabel, ScorePanel } from "./KaraokeMachine.tsx";
 import { useStageHud } from "./stageHud.ts";
 import { useMicPitchLock } from "../scoring/useMicPitchLock.ts";
 import { KeyHintBar } from "../ui/KeyHints.tsx";
@@ -445,7 +445,7 @@ export default function Stage() {
           )}
         </div>
 
-        {room ? <ModeTabs mode={room.mode} /> : null}
+        {room ? <ModeLabel mode={room.mode} /> : null}
 
         {isChaos ? (
           <div className="stage-chaos">

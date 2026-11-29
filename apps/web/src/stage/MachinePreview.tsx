@@ -16,7 +16,7 @@ import { LyricsOverlay } from "../lyrics/LyricsOverlay.tsx";
 import { ResultsModal } from "../results/ResultsModal.tsx";
 import CountdownOverlay from "./CountdownOverlay.tsx";
 import { mmss, ProgressBar } from "./ClipTimer.tsx";
-import { KaraokeMachine, MachineStage, ModeTabs, ScorePanel } from "./KaraokeMachine.tsx";
+import { KaraokeMachine, MachineStage, ModeLabel, ScorePanel } from "./KaraokeMachine.tsx";
 import { KeyHintBar } from "../ui/KeyHints.tsx";
 import { Digits } from "../ui/Digits.tsx";
 
@@ -76,7 +76,7 @@ export function MachinePreview() {
           <strong>Velvet Lounge</strong>
           <span className="badge them">LOUNGE</span>
         </header>
-        <ModeTabs mode="chaos" />
+        <ModeLabel mode="chaos" />
         <div className="stage-chaos">
           <div className="grid compact">
             {names.map((n, i) => (
@@ -105,7 +105,7 @@ export function MachinePreview() {
 
   return (
     <div className="stage stage-fit km-page">
-      {ranked ? <ModeTabs mode="ranked" /> : null}
+      {ranked ? <ModeLabel mode="ranked" /> : null}
       <MachineStage>
         <div className="km-row">
           <ScorePanel side="you" name="Riley" camera={<CamOff name="Riley" />} card={you} combo={combo} />
