@@ -85,7 +85,6 @@ function ResultsCardPreview() {
       songArtist="Coldplay"
       onHome={() => navigate("/")}
       onRematch={() => navigate("/")}
-      onPickSong={() => navigate("/")}
     />
   );
 }

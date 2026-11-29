@@ -116,7 +116,10 @@ type Props = {
   /** Withdraw my offer or decline theirs. */
   onRematchCancel?: () => void;
   onAgain?: () => void;
-  /** Leave for the song / mode list. */
+  /**
+   * Training only: back to the song list. Matches pick their song at random,
+   * so they never pass this.
+   */
   onPickSong?: () => void;
   /** Your real name for the match video ("You" reads oddly in a shared clip). */
   shareName?: string;
