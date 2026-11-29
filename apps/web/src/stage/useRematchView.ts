@@ -3,9 +3,9 @@
  * lapse notice is on screen.
  */
 import { useEffect, useState } from "react";
-import type { RoomState } from "@karaoke/shared";
+import type { RematchOffer, RoomState } from "@karaoke/shared";
 import { serverNow } from "../rooms/timeSync.ts";
-import { RematchNoticeMs, rematchView, type RematchView } from "./rematchView.ts";
+import { LateAcceptMs, RematchNoticeMs, rematchView, type RematchView } from "./rematchView.ts";
 
 /** Re-render on a short beat while a rematch countdown or notice is live. */
 export function useRematchView(
@@ -19,12 +19,25 @@ export function useRematchView(
     if (opponentName) setLastOpponentName(opponentName);
   }, [opponentName]);
 
-  const offerDeadline = room?.rematch?.deadlineUnixMs ?? null;
+  // Remember whose offer was open, so its expiry can still read as an invite.
+  const [lastOffer, setLastOffer] = useState<RematchOffer | null>(null);
+  const offer = room?.rematch ?? null;
+  const offerKey = offer ? `${offer.openedAtUnixMs}:${offer.requestedBy.join(",")}` : null;
+  useEffect(() => {
+    if (offer) setLastOffer(offer);
+    // offerKey stands in for the offer's contents.
+  }, [offerKey]);
+  useEffect(() => {
+    if (room?.status !== "results") setLastOffer(null);
+  }, [room?.status]);
+
+  const offerDeadline = offer?.deadlineUnixMs ?? null;
   const lapseAt = room?.rematchLapse?.atUnixMs ?? null;
+  const lapseHold = room?.rematchLapse?.reason === "expired" ? LateAcceptMs : RematchNoticeMs;
   const live =
     room?.status === "results" &&
     ((offerDeadline != null && serverNow() < offerDeadline + 1000) ||
-      (lapseAt != null && serverNow() - lapseAt < RematchNoticeMs + 500));
+      (lapseAt != null && serverNow() - lapseAt < lapseHold + 500));
 
   useEffect(() => {
     setNow(serverNow());
@@ -34,5 +47,5 @@ export function useRematchView(
   }, [live, offerDeadline, lapseAt]);
 
   if (!room || !myPlayerId || room.status !== "results" || room.mode === "chaos") return null;
-  return rematchView(room, myPlayerId, now, lastOpponentName);
+  return rematchView(room, myPlayerId, now, lastOpponentName, lastOffer);
 }

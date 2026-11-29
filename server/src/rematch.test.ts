@@ -13,9 +13,19 @@ import {
   handleRematchRequest,
   rematchSeatLeft,
 } from "./clock.ts";
-import { mergeRematchSnap, requestRematch } from "./rematch.ts";
+import {
+  cancelRematch,
+  expireRematch,
+  lapseRematchOnLeave,
+  LateAcceptMs,
+  mergeRematchSnap,
+  requestRematch,
+} from "./rematch.ts";
 import { applySnap, snapFromRoom } from "./liveState.ts";
-import { rematchView } from "../../apps/web/src/stage/rematchView.ts";
+import {
+  LateAcceptMs as WebLateAcceptMs,
+  rematchView,
+} from "../../apps/web/src/stage/rematchView.ts";
 
 function fakeIo() {
   return {
@@ -105,26 +115,119 @@ test("window expiry clears the offer and leaves both on results", () => {
     assert.equal(room.rematch, null);
     assert.equal(room.rematchLapse?.reason, "expired");
 
-    // A late accept now opens a fresh offer instead of starting a match.
-    handleRematchRequest(io, room, "b");
+    // The proposer tapping again opens a fresh offer of their own.
+    handleRematchRequest(io, room, "a");
     assert.equal(room.status, "results");
     const reopened = room.rematch as RematchOffer | null;
-    assert.deepEqual(reopened?.requestedBy, ["b"]);
+    assert.deepEqual(reopened?.requestedBy, ["a"]);
     assert.ok(reopened!.openedAtUnixMs > room.rematchLapse!.atUnixMs);
   } finally {
     clearTimers(room);
   }
 });
 
-test("an accept that arrives after the deadline (timer missed) does not start", () => {
+test("the opponent tapping Rematch just after the offer expired accepts it", () => {
+  const room = resultsRoom();
+  try {
+    handleRematchRequest(io, room, "a");
+    room.rematch!.deadlineUnixMs = Date.now() - 1;
+    advanceDue(io, room);
+    assert.equal(room.rematchLapse?.reason, "expired");
+    // b read the results a little too long; their tap is still an accept.
+    handleRematchRequest(io, room, "b");
+    assert.equal(room.status, "countdown");
+    assert.equal(room.rematchExpired, null);
+  } finally {
+    clearTimers(room);
+  }
+});
+
+test("a late accept also works when this isolate's expiry timer was missed", () => {
   const room = resultsRoom();
   try {
     handleRematchRequest(io, room, "a");
     room.rematch!.deadlineUnixMs = Date.now() - 1;
     clearTimers(room);
     handleRematchRequest(io, room, "b");
-    assert.equal(room.status, "results");
+    assert.equal(room.status, "countdown");
+  } finally {
+    clearTimers(room);
+  }
+});
+
+test("a late accept has a limit: after LateAcceptMs it opens a new offer", () => {
+  const room = resultsRoom();
+  try {
+    const t0 = Date.now();
+    assert.equal(requestRematch(room, "a", t0), "opened");
+    const expiredAt = room.rematch!.deadlineUnixMs;
+    expireRematch(room, expiredAt);
+    assert.equal(requestRematch(room, "b", expiredAt + LateAcceptMs + 1), "opened");
     assert.deepEqual(room.rematch?.requestedBy, ["b"]);
+  } finally {
+    clearTimers(room);
+  }
+});
+
+test("no late accept after a decline, cancel, or leave", () => {
+  for (const close of ["cancel", "leave"] as const) {
+    const room = resultsRoom();
+    try {
+      const t0 = Date.now();
+      requestRematch(room, "a", t0);
+      expireRematch(room, room.rematch!.deadlineUnixMs);
+      // A newer lapse arrives (a's second offer cancelled, or a seat left).
+      requestRematch(room, "a", t0 + RematchWindowMs + 10);
+      if (close === "cancel") cancelRematch(room, "a", t0 + RematchWindowMs + 20);
+      else lapseRematchOnLeave(room, "a", t0 + RematchWindowMs + 20);
+      assert.equal(room.rematchExpired, null, close);
+      assert.equal(requestRematch(room, "b", t0 + RematchWindowMs + 30), "opened", close);
+    } finally {
+      clearTimers(room);
+    }
+  }
+});
+
+test("the expired offer travels in the snapshot, so another isolate honours a late accept", () => {
+  const isoA = resultsRoom();
+  const isoB = resultsRoom();
+  try {
+    const t0 = Date.now();
+    requestRematch(isoA, "a", t0);
+    const at = isoA.rematch!.deadlineUnixMs;
+    expireRematch(isoA, at);
+    // isoB never saw the offer; it only reads isoA's snapshot.
+    const snap = snapFromRoom(isoA);
+    mergeRematchSnap(isoB, snap.rematch, snap.rematchLapse, snap.rematchExpired);
+    assert.equal(requestRematch(isoB, "b", at + 2000), "mutual");
+  } finally {
+    clearTimers(isoA);
+    clearTimers(isoB);
+  }
+});
+
+test("web and server agree on the late-accept window", () => {
+  assert.equal(WebLateAcceptMs, LateAcceptMs);
+});
+
+test("results copy: an offer that just expired still reads as an invite", () => {
+  const room = resultsRoom();
+  try {
+    const t0 = Date.now();
+    requestRematch(room, "a", t0);
+    const offer = { ...room.rematch!, requestedBy: [...room.rematch!.requestedBy] };
+    expireRematch(room, offer.deadlineUnixMs);
+    const pub = toPublic(room);
+    const forB = rematchView(pub, "b", offer.deadlineUnixMs + 1000, "a", offer);
+    assert.equal(forB.kind, "idle");
+    assert.equal(forB.kind === "idle" && forB.lateInvite, true);
+    // The proposer only hears that it expired.
+    const forA = rematchView(pub, "a", offer.deadlineUnixMs + 1000, "b", offer);
+    assert.equal(forA.kind === "idle" && forA.lateInvite, undefined);
+    assert.equal(forA.kind === "idle" ? forA.notice : null, "Rematch offer expired.");
+    // After the late window the invite is gone.
+    const later = rematchView(pub, "b", offer.deadlineUnixMs + LateAcceptMs + 1, "a", offer);
+    assert.equal(later.kind === "idle" && later.lateInvite, undefined);
   } finally {
     clearTimers(room);
   }

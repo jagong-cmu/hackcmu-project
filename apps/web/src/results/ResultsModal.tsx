@@ -391,7 +391,11 @@ export function ResultsModal({
                 : rematch.notice}
           </p>
         ) : rematch?.notice ? (
-          <p className="rematch-status rematch-lapsed" role="status" aria-live="polite">
+          <p
+            className={`rematch-status ${rematch.lateInvite ? "rematch-invited" : "rematch-lapsed"}`}
+            role="status"
+            aria-live="polite"
+          >
             {rematch.notice}
           </p>
         ) : null}
@@ -418,7 +422,7 @@ export function ResultsModal({
           ) : null}
           {onRematch && (!rematch || rematch.kind === "idle") ? (
             <Button variant="primary" onClick={onRematch}>
-              Rematch
+              {rematch?.kind === "idle" && rematch.lateInvite ? "Accept rematch" : "Rematch"}
             </Button>
           ) : null}
           {onPickSong ? (
