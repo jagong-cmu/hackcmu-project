@@ -1,6 +1,6 @@
 /**
  * The karaoke machine: mode tabs, machine body, score panels, progress.
- * Desktop draws a fixed 1208×520 stage and scales it (MachineStage);
+ * Desktop draws a fixed 1348×520 stage and scales it (MachineStage);
  * under 900px it stacks instead. Selectors are scoped deep enough to beat
  * the legacy .lyrics / .pitch-guide / .tile rules in index.css and theme.css.
  */
@@ -54,7 +54,7 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 1208px;
+  width: 1348px;
   height: 520px;
   transform: translate(-50%, -50%) scale(var(--km-scale, 1));
   display: flex;
@@ -63,7 +63,8 @@
 }
 .km-row {
   display: grid;
-  grid-template-columns: 200px 760px 200px;
+  /* Wide panels so the face cams read at a glance; the machine gives up 60px. */
+  grid-template-columns: 300px 700px 300px;
   gap: 24px;
   align-items: center;
 }
@@ -311,13 +312,15 @@
 /* ---- score panels ------------------------------------------------------- */
 
 .km-panel {
-  transform: skewX(-8deg);
-  padding: 14px;
+  /* A tall panel leans out of its own box: at -5deg, about 19px at the top
+     and the bottom. The side padding keeps the upright content inside. */
+  transform: skewX(-5deg);
+  padding: 14px 33px;
   border: 1px solid var(--line);
   border-radius: 14px;
 }
 .km-panel-in {
-  transform: skewX(8deg);
+  transform: skewX(5deg);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -330,7 +333,6 @@
   border-right: 4px solid var(--blue);
   background: linear-gradient(200deg, rgb(var(--blue-rgb) / 0.18), rgb(var(--surface-rgb) / 0.92) 60%);
 }
-.km-them { padding-right: 22px; }
 .km-them .km-panel-in { align-items: flex-end; text-align: right; }
 .km-name {
   margin: 4px 0 0;
@@ -373,7 +375,8 @@
   height: auto;
   min-height: 0;
   max-width: none;
-  aspect-ratio: 4 / 3;
+  /* Square: a face fills more of the panel than in a 4:3 letterbox. */
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -405,7 +408,7 @@
 /* ---- progress ----------------------------------------------------------- */
 
 .km-progress {
-  width: 760px;
+  width: 700px;
   margin: 0 auto;
 }
 .km-progress-row {
@@ -507,7 +510,9 @@
   .km-lock-bars { gap: 3px; }
   .km-lock-bars i { width: 5px; }
   .km-row { padding: 0 var(--sp-3); }
-  .km-panel { padding: 10px; }
+  .km-panel { padding: 10px 20px; }
+  /* Stacked panels are already wide; a square cam would push the stats off screen. */
+  .km-panel .km-cam .tile { aspect-ratio: 4 / 3; }
   .km-progress { width: 100%; padding: 0 var(--sp-3); }
   .km-page .stage-chaos { grid-template-columns: 1fr; grid-template-rows: auto; }
   .km-page .stage-chaos > .grid { grid-row: auto; grid-auto-rows: auto; align-content: start; }

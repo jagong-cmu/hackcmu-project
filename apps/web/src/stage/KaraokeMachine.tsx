@@ -13,8 +13,13 @@ import type { ScoreBits } from "../scoring/ScoreBars.tsx";
 import "./machine.css";
 
 /** The fixed stage the desktop layout is drawn at, then scaled to fit. */
-const STAGE_W = 1208;
+const STAGE_W = 1348;
 const STAGE_H = 520;
+/**
+ * The skewed score panels lean past the stage box by about 20px on each side.
+ * Fit with room for that, so the panels never run off a laptop screen.
+ */
+const SKEW_SLACK_W = 48;
 /** Matches the stacked breakpoint in machine.css. */
 const STACKED_PX = 900;
 
@@ -194,8 +199,8 @@ export function ScorePanel({
 }
 
 /**
- * The desktop stage is a fixed 1208×520 drawing scaled to its box: 1 from
- * 1280 wide, smaller below, up to 1.25× from 1920. Under STACKED_PX it is
+ * The desktop stage is a fixed 1348×520 drawing scaled to its box: 1 from
+ * about 1410 wide, smaller below, up to 1.25× from 1920. Under STACKED_PX it is
  * not scaled at all; CSS stacks it instead.
  */
 export function MachineStage({ children }: { children: ReactNode }) {
@@ -207,7 +212,7 @@ export function MachineStage({ children }: { children: ReactNode }) {
     const fit = () => {
       if (window.innerWidth < STACKED_PX) return setScale(1);
       const cap = window.innerWidth >= 1920 ? 1.25 : 1;
-      setScale(Math.min(cap, box.clientWidth / STAGE_W, box.clientHeight / STAGE_H));
+      setScale(Math.min(cap, box.clientWidth / (STAGE_W + SKEW_SLACK_W), box.clientHeight / STAGE_H));
     };
     fit();
     const ro = new ResizeObserver(fit);
