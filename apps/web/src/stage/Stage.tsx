@@ -32,6 +32,7 @@ import TurnOverlay from "./TurnOverlay.tsx";
 import { VoiceWave } from "../theme/VoiceWave.tsx";
 import { KaraokeMachine, MachineStage, ModeTabs, ScorePanel } from "./KaraokeMachine.tsx";
 import { useStageHud } from "./stageHud.ts";
+import { panelTurns, type PanelTurn } from "./turnCues.ts";
 import { useMicPitchLock } from "../scoring/useMicPitchLock.ts";
 import { KeyHintBar } from "../ui/KeyHints.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -56,8 +57,8 @@ function MachineRow({
   machine,
 }: {
   mode: Mode;
-  you: { name: string; camera: ReactNode };
-  them: { name: string; camera: ReactNode };
+  you: { name: string; camera: ReactNode; turn: PanelTurn | null };
+  them: { name: string; camera: ReactNode; turn: PanelTurn | null };
   machine: (lock: number | null) => ReactNode;
 }) {
   const hud = useStageHud();
@@ -286,6 +287,9 @@ export default function Stage() {
         : "wait"
     : null;
 
+  // The chip on each score panel: who sings now, by name and by light.
+  const turns = panelTurns(room, me?.id ?? null, duetVoice);
+
   const copyCode = () => {
     void navigator.clipboard.writeText(code).then(() => {
       setCopied(true);
@@ -477,6 +481,7 @@ export default function Stage() {
               mode={room?.mode ?? "ranked"}
               you={{
                 name: me?.displayName ?? "You",
+                turn: turns.you,
                 camera: (
                   <CameraPane
                     participant={you}
@@ -490,6 +495,7 @@ export default function Stage() {
               }}
               them={{
                 name: opponent?.displayName ?? "Opponent",
+                turn: turns.them,
                 camera: (
                   <CameraPane
                     participant={them}

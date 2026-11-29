@@ -15,6 +15,7 @@ import { PitchMeter } from "../scoring/PitchMeter.tsx";
 import { LyricsOverlay } from "../lyrics/LyricsOverlay.tsx";
 import { ResultsModal } from "../results/ResultsModal.tsx";
 import CountdownOverlay from "./CountdownOverlay.tsx";
+import { SoloVeil } from "./turnCues.ts";
 import { mmss, ProgressBar } from "./ClipTimer.tsx";
 import { KaraokeMachine, MachineStage, ModeTabs, ScorePanel } from "./KaraokeMachine.tsx";
 import { KeyHintBar } from "../ui/KeyHints.tsx";
@@ -126,7 +127,7 @@ export function MachinePreview() {
         <ProgressBar label={`${pack.meta.title} · ${pack.meta.artist}`} elapsedSec={elapsed} durationSec={durationSec} />
       </MachineStage>
       <KeyHintBar hints={[{ keys: ["Esc"], label: "Leave" }]} />
-      {params.has("count") ? <CountdownOverlay remainingMs={3400} singing /> : null}
+      {params.has("count") ? <CountdownOverlay remainingMs={3400} copy={SoloVeil} /> : null}
       {params.has("end") ? (
         <div className="stage-results-layer">
         <ResultsModal
